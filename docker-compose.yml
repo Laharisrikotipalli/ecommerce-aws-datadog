@@ -1,0 +1,84 @@
+# Local environment:  docker-compose up -d --build   ->  http://localhost:8080/products
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ecommerce-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ecommerce}
+      POSTGRES_USER: ${DB_USER:-ecommerce}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ecommerce}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Creates the database and seeds it on first start
+      - ./seeds/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ecommerce} -d ${DB_NAME:-ecommerce}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: ecommerce-app
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      # Locally there is no replica: reader and writer both use the db container
+      DB_WRITER_HOST: db
+      DB_READER_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-ecommerce}
+      DB_USER: ${DB_USER:-ecommerce}
+      DB_PASSWORD: ${DB_PASSWORD:-ecommerce}
+      DB_SSLMODE: prefer
+      SEED_ON_STARTUP: "false"
+      # Datadog APM / DogStatsD / logs
+      DD_AGENT_HOST: datadog-agent
+      DD_TRACE_AGENT_PORT: "8126"
+      DD_DOGSTATSD_PORT: "8125"
+      DD_SERVICE: ${DD_SERVICE:-ecommerce-api}
+      DD_ENV: ${DD_ENV:-development}
+      DD_VERSION: ${DD_VERSION:-1.0.0}
+      DD_LOGS_INJECTION: "true"
+      DD_PROFILING_ENABLED: "true"
+    labels:
+      com.datadoghq.ad.logs: '[{"source": "python", "service": "ecommerce-api"}]'
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health', timeout=4).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7
+    container_name: datadog-agent
+    environment:
+      DD_API_KEY: ${DD_API_KEY:-00000000000000000000000000000000}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_HOSTNAME: ecommerce-local
+      DD_APM_ENABLED: "true"
+      DD_APM_NON_LOCAL_TRAFFIC: "true"
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
+      DD_LOGS_ENABLED: "true"
+      DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL: "false"
+      DD_CONTAINER_EXCLUDE: "name:datadog-agent"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc/:/host/proc/:ro
+      - /sys/fs/cgroup/:/host/sys/fs/cgroup:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    ports:
+      - "8125:8125/udp"
+      - "8126:8126/tcp"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

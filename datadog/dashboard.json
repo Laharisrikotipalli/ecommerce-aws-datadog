@@ -1,0 +1,110 @@
+{
+  "title": "E-commerce Backend - RDS & Application Observability",
+  "description": "RDS primary vs read replica health plus APM and custom metrics for ecommerce-api.",
+  "layout_type": "ordered",
+  "widgets": [
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RDS CPU Utilization (Primary vs Replica) - aws.rds.cpuutilization",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "avg:aws.rds.cpuutilization{dbinstanceidentifier:ecommerce-primary}",
+            "display_type": "line"
+          },
+          {
+            "q": "avg:aws.rds.cpuutilization{dbinstanceidentifier:ecommerce-replica}",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RDS Database Connections - aws.rds.database_connections",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "avg:aws.rds.database_connections{dbinstanceidentifier:ecommerce-primary}",
+            "display_type": "line"
+          },
+          {
+            "q": "avg:aws.rds.database_connections{dbinstanceidentifier:ecommerce-replica}",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RDS Read IOPS - aws.rds.read_iops",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "avg:aws.rds.read_iops{dbinstanceidentifier:ecommerce-primary}",
+            "display_type": "line"
+          },
+          {
+            "q": "avg:aws.rds.read_iops{dbinstanceidentifier:ecommerce-replica}",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Application Requests per Second (APM) - trace.ecommerce-api.request.hits",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "sum:trace.fastapi.request.hits{service:ecommerce-api}.as_rate()",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Application p95 Latency (APM) - trace.ecommerce-api.request.duration",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "p95:trace.fastapi.request.duration{service:ecommerce-api}",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Custom: products.requests.total",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "sum:products.requests.total{*}.as_count()",
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Custom: db.query.duration_ms (p95 by role)",
+        "show_legend": true,
+        "requests": [
+          {
+            "q": "avg:db.query.duration_ms.95percentile{*} by {db_role}",
+            "display_type": "line"
+          }
+        ]
+      }
+    }
+  ]
+}

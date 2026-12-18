@@ -1,0 +1,39 @@
+# Cloud deployment (runs on the EC2 instance created by Terraform).
+# The app talks to RDS primary (writes) / read replica (reads); Datadog Agent runs as a sidecar.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: ecommerce-app
+    env_file: .env
+    ports:
+      - "8080:8080"
+    environment:
+      SEED_ON_STARTUP: "true"          # seeds the RDS primary; replica receives it via replication
+      DB_SSLMODE: require
+      DD_AGENT_HOST: datadog-agent
+      DD_LOGS_INJECTION: "true"
+      DD_PROFILING_ENABLED: "true"
+    labels:
+      com.datadoghq.ad.logs: '[{"source": "python", "service": "ecommerce-api"}]'
+    restart: unless-stopped
+
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7
+    container_name: datadog-agent
+    environment:
+      DD_API_KEY: ${DD_API_KEY}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_APM_ENABLED: "true"
+      DD_APM_NON_LOCAL_TRAFFIC: "true"
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
+      DD_LOGS_ENABLED: "true"
+      DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL: "false"
+      DD_CONTAINER_EXCLUDE: "name:datadog-agent"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc/:/host/proc/:ro
+      - /sys/fs/cgroup/:/host/sys/fs/cgroup:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    restart: unless-stopped

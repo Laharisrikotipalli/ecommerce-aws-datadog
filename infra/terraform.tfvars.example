@@ -1,0 +1,6 @@
+# cp terraform.tfvars.example terraform.tfvars   (git-ignored)
+# Secrets go in env vars: TF_VAR_db_password, TF_VAR_dd_api_key
+aws_region          = "us-east-1"
+repo_url            = "https://github.com/<you>/ecommerce-aws-datadog.git"
+repo_branch         = "main"
+datadog_external_id = ""   # paste from the Datadog AWS integration tile
