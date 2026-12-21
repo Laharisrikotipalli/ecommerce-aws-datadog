@@ -2,5 +2,5 @@
   "aws_region": "ap-southeast-2",
   "rds_primary_identifier": "ecommerce-primary",
   "rds_replica_identifier": "ecommerce-replica",
-  "datadog_dashboard_url": "https://app.datadoghq.com/dashboard/REPLACE_AFTER_RUNNING_scripts-datadog_deploy.py"
+  "datadog_dashboard_url": "https://p.datadoghq.com/sb/b600cd71-fac0-11f1-9ad5-6e22f5a25ab6-2698f10e305da296ce51c6ea44705260"
 }
